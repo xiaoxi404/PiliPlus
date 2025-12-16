@@ -259,6 +259,8 @@ abstract final class SettingBoxKey {
       saveReply = 'saveReply',
       appFont = 'appFont',
       foldDepth = 'foldDepth';
+
+  static const String vipCookie = 'vipCookie';
 }
 
 abstract final class LocalCacheKey {
