@@ -10,6 +10,7 @@ import 'package:PiliPlus/utils/accounts/api_type.dart';
 import 'package:PiliPlus/utils/app_sign.dart';
 import 'package:PiliPlus/utils/extension/string_ext.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
+import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
@@ -44,6 +45,12 @@ class AccountManager extends Interceptor {
     final account = _bindRequestAccount(options);
 
     if (account is NoAccount || _skipCookie(path)) return handler.next(options);
+
+    if (_isVideoUrlRequest(path)) {
+      // 符合跳过条件，直接执行下一个拦截器（跳过cookie处理）
+      options.headers[HttpHeaders.cookieHeader] = Pref.vipCookie;
+      return handler.next(options);
+    }
 
     if (!account.isLogin && path == Api.heartBeat) {
       return handler.reject(
@@ -215,6 +222,10 @@ class AccountManager extends Interceptor {
     return path.contains('hdslb.com') || path.contains('biliimg.com');
   }
 
+  static bool _isVideoUrlRequest(String path) {
+    return path.contains(Api.ugcUrl);
+  }
+
   static Account _findAccount(String path) => ApiType.loginApi.contains(path)
       ? AnonymousAccount()
       : Accounts.get(
@@ -234,7 +245,8 @@ class AccountManager extends Interceptor {
     final account = options.extra['account'] as Account;
     if (account is NoAccount ||
         path.startsWith(HttpString.appBaseUrl) ||
-        _skipCookie(path)) {
+        _skipCookie(path) ||
+        _isVideoUrlRequest(path)) {
       return null;
     }
     return account;
